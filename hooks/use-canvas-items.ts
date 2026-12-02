@@ -29,5 +29,30 @@ export function useCanvasItems() {
     )
   }
 
-  return { items, updateItem, updatePositions }
+  function updateElementProps(
+    pageId: string,
+    elementId: string,
+    patch: Record<string, unknown>
+  ){
+    setItems((previous) =>
+      previous.map((item) => {
+        if (item.id !== pageId) return item
+        const element = item.spec.elements[elementId]
+        if (!element) return item
+
+        return {
+          ...item,
+          spec: {
+            ...item.spec,
+            elements: {
+              ...item.spec.elements,
+              [elementId]: { ...element, props: { ...element.props, ...patch } }
+            }
+          }
+        }
+      })
+    )
+  }
+
+  return { items, updateItem, updatePositions, updateElementProps }
 }

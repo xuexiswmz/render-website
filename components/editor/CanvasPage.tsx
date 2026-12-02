@@ -1,14 +1,16 @@
 import type { MouseEventHandler } from 'react'
 import PageRenderer from './PageRenderer'
 import type { CanvasItem } from './types'
+import { PageEditingProvider } from './PageEditingContext'
 
 type CanvasPageProps = {
   item: CanvasItem
   interactive: boolean
   onMouseDown: MouseEventHandler<HTMLDivElement>
+  onUpdateElementProps: (elementId: string, patch: Record<string, unknown>) => void
 }
 
-export default function CanvasPage({ item, interactive, onMouseDown }: CanvasPageProps) {
+export default function CanvasPage({ item, interactive, onMouseDown, onUpdateElementProps }: CanvasPageProps) {
   // 外壳负责画布上的位置和尺寸，内部交给 PageRenderer 渲染页面内容。
   return (
     <div
@@ -19,16 +21,33 @@ export default function CanvasPage({ item, interactive, onMouseDown }: CanvasPag
         height: item.height,
         transform: `translate(${item.x}px, ${item.y}px)`,
       }}
-      onMouseDown={onMouseDown}
+      onMouseDown={(event) => {
+        const target = event.target
+        if (!(target instanceof Element)) return
+
+        // 只有页面标题条可以启动整页选择与拖动。
+        if (!target.closest('[data-page-handle]')) return
+        onMouseDown(event)
+      }}
     >
+      {!interactive && (
+        <div
+          data-page-handle
+          className="absolute bottom-full left-0 mb-1 cursor-move select-none rounded bg-muted px-2 py-1 text-xs text-muted-foreground"
+        >
+          {item.id}
+        </div>
+      )}
       <div
         className="h-full w-full overflow-auto bg-background p-6 text-foreground"
-        style={{ pointerEvents: interactive ? 'auto' : 'none' }}
       >
-        <PageRenderer spec={item.spec} />
+        <PageEditingProvider value={{
+          editable: !interactive,
+          updateElementProps: onUpdateElementProps,
+        }}>
+          <PageRenderer spec={item.spec} />
+        </PageEditingProvider>
       </div>
-      {/* 编辑时用遮罩接收拖动；预览时移除遮罩，允许操作内部组件。 */}
-      {!interactive && <div className="absolute inset-0 cursor-move" />}
     </div>
   )
 }

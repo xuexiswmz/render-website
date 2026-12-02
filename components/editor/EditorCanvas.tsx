@@ -10,10 +10,11 @@ type EditorCanvasProps = {
   items: CanvasItem[]
   onUpdateItem: (id: string, patch: CanvasItemPatch) => void
   onUpdatePositions: (positions: CanvasPosition[]) => void
+  onUpdateElementProps: (pageId: string, elementId: string, props: Record<string, unknown>) => void
 }
 
 export default function EditorCanvas({
-  interactive, items, onUpdateItem, onUpdatePositions,
+  interactive, items, onUpdateItem, onUpdatePositions, onUpdateElementProps,
 }: EditorCanvasProps) {
   // targets 供 Moveable 操作 DOM，selectedIds 用于查找对应的页面数据。
   const [targets, setTargets] = useState<HTMLDivElement[]>([])
@@ -96,6 +97,7 @@ export default function EditorCanvas({
                 item={item}
                 interactive={interactive}
                 onMouseDown={(event) => handleItemMouseDown(item.id, event)}
+                onUpdateElementProps={(elementId, props) => onUpdateElementProps(item.id, elementId, props)}
               />
             ))}
             {!interactive && (

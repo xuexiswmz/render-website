@@ -14,6 +14,15 @@ type CanvasSelectionControlsProps = {
   onUpdatePositions: (positions: CanvasPosition[]) => void
 }
 
+function isPageHanleEvent(inputEvent: Event | undefined){
+  const target = inputEvent?.target
+
+  return (
+    target instanceof Element &&
+    target.closest('[data-page-handle]') !== null
+  )
+}
+
 export default function CanvasSelectionControls({
   moveableRef, targets, viewport, scale, items, selectedItem,
   onUpdateItem, onUpdatePositions,
@@ -32,6 +41,10 @@ export default function CanvasSelectionControls({
       renderDirections={['e', 's', 'se']}
       useResizeObserver
       onDragStart={(event) => {
+        if (!isPageHanleEvent(event.inputEvent)) {
+          event.stopDrag()
+          return
+        }
         if (!selectedItem) return
         // 从已保存的位置开始计算，避免重新拖动时跳回原点。
         event.set([selectedItem.x, selectedItem.y])
@@ -51,12 +64,17 @@ export default function CanvasSelectionControls({
           })
         })
       }}
-      onDragGroupStart={({ events }) => {
+      onDragGroupStart={(event) => {
+
+        if (!isPageHanleEvent(event.inputEvent)) {
+          event.stopDrag()
+          return
+        }
         // 组事件中每个 DOM 各有一份拖动数据，通过 data-id 对应到页面。
-        events.forEach((event) => {
-          const id = event.target.getAttribute('data-id')
+        event.events.forEach((childEvent) => {
+          const id = childEvent.target.getAttribute('data-id')
           const item = items.find((item) => item.id === id)
-          if (item) event.set([item.x, item.y])
+          if (item) childEvent.set([item.x, item.y])
         })
       }}
       onDragGroup={({ events }) => {

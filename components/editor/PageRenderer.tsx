@@ -7,7 +7,7 @@ import {
   Renderer,
 } from '@json-render/react'
 import { pageCatalog } from '@/lib/page-catalog'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import {
   Card,
   CardHeader,
@@ -15,36 +15,85 @@ import {
   CardDescription,
   CardContent,
 } from '@/components/ui/card'
+import EditableProp from './EditableProp'
+import { usePageEditingContext } from './PageEditingContext'
+import { useMemo } from 'react'
+
+function getElementId(props: Record<string, unknown>){
+  return typeof props.elementId === 'string' ? props.elementId : undefined
+}
+
+function EditableButton({elementId,label,variant}:{
+  elementId?:string
+  label: string
+  variant: 'default' | 'outline' | 'secondary'
+}){
+  const {editable} = usePageEditingContext()
+  if (editable) {
+    return(
+      <div className={buttonVariants({variant})}>
+        <EditableProp elementId={elementId} prop="label" value={label} />
+      </div>
+    )
+  }
+  return <Button variant={variant}>{label}</Button>
+}
 
 // 把目录中的组件名称和属性映射到实际的 shadcn 组件。
-const { registry } = defineRegistry(pageCatalog, {
-  components: {
-    Card: ({ props, children }) => (
-      <Card>
-        <CardHeader>
-          <CardTitle>{props.title}</CardTitle>
-          <CardDescription>{props.description}</CardDescription>
-        </CardHeader>
-
-        <CardContent className="flex flex-col items-start gap-4">
-          {children}
-        </CardContent>
-      </Card>
-    ),
-
-    Button: ({ props }) => (
-      <Button variant={props.variant}>
-        {props.label}
-      </Button>
-    ),
-  },
+const {registry} = defineRegistry(pageCatalog, {
+  components:{
+    Card: ({props, children}) => {
+      const elementId = getElementId(props)
+      return(
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <EditableProp elementId={elementId} prop="title" value={props.title}/>
+            </CardTitle>
+            <CardDescription>
+              <EditableProp elementId={elementId} prop="description" value={props.description} />
+            </CardDescription>
+          </CardHeader>
+          
+          <CardContent className='flex flex-col items-start gap-4'>
+            {children}
+          </CardContent>
+        </Card>
+      )
+    },
+    Button:({props})=>(
+      <EditableButton
+        elementId={getElementId(props)}
+        label={props.label}
+        variant={props.variant}
+      />
+    )
+  }
 })
 
 export default function PageRenderer({ spec }: { spec: Spec }) {
-  // 每张页面使用独立的渲染上下文，隔离运行时状态与动作。
+  // @json-render/react 不会把节点 key 透传给 registry 组件，在渲染前注入到 props。 
+  const specWithIds = useMemo<Spec>(()=>{
+    return {
+      ...spec,
+      elements: Object.fromEntries(
+        Object.entries(spec.elements).map(([id, element])=>[
+          id,
+          {
+            ...element,
+            props:{
+              ...element.props,
+              elementId: id
+            }
+          }
+        ])
+      )
+    }
+  },[spec])
+
   return (
     <JSONUIProvider registry={registry}>
-      <Renderer spec={spec} registry={registry} />
+      <Renderer spec={specWithIds} registry={registry}/>
     </JSONUIProvider>
   )
 }
