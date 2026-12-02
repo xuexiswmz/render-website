@@ -12,9 +12,9 @@ export default function MainLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [isChatOpen, setIsChatOpen] = useState(true)
+  const [isChatOpen, setIsChatOpen] = useState(false)
   const chatPanelRef = usePanelRef();
-  const [isExpand, setIsExpand] = useState(true)
+  const [isExpand, setIsExpand] = useState(false)
   const sidebarPanelRef = usePanelRef()
 
   useEffect(() => {
@@ -40,7 +40,8 @@ export default function MainLayout({
           panelRef={sidebarPanelRef}
           collapsible
           collapsedSize="0px"
-          defaultSize="256px"
+          defaultSize="0px"
+          minSize={256}
           onResize={(size) => setIsExpand(size.inPixels > 0)}
           style={{overflow: isExpand ? 'hidden' : 'visible'}}
           className={`rounded-md ${isExpand ? '' : ''}`}
@@ -72,7 +73,7 @@ export default function MainLayout({
           panelRef={chatPanelRef}
           collapsible
           collapsedSize="0px"
-          defaultSize="256px"
+          defaultSize="0px"
           minSize="280px"
           onResize={(size) => setIsChatOpen(size.inPixels > 0)}
           className={`min-h-0 overflow-hidden rounded-md ${
