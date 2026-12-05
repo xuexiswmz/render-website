@@ -38,6 +38,11 @@ export async function POST(req: Request) {
     model,
     system,
     messages: await convertToModelMessages(messages),
+    providerOptions: {
+      deepseek: {
+        thinking: { type: 'enabled' },
+      },
+    },
   })
 
   return createUIMessageStreamResponse({
